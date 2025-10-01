@@ -24,6 +24,22 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+   "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera to scan food items."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to access your photos to save scanned images.",
+          "savePhotosPermission": "Allow $(PRODUCT_NAME) to save photos to your device.",
+          "isAccessMediaLocationEnabled": true
+        }
+      ]
+    ]
   }
 }
