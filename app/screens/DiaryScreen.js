@@ -1,30 +1,46 @@
-// FILE: app/screens/DiaryScreen.js
-
-import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, SectionList } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SectionList,
+  ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import DiaryEntryCard from '../components/DiaryEntryCard';
-
-// Mock data - this will come from your backend, grouped by date
-const diaryData = [
-  {
-    title: 'Today, October 26',
-    data: [
-      { id: '1', name: 'Chicken Salad', calories: 350, protein: 30, carbs: 10, fats: 20, time: '1:15 PM', imageUrl: 'https://placekitten.com/200/201' },
-      { id: '2', name: 'Apple', calories: 95, protein: 1, carbs: 25, fats: 0, time: '9:30 AM', imageUrl: 'https://placekitten.com/200/202' },
-    ],
-  },
-  {
-    title: 'Yesterday, October 25',
-    data: [
-      { id: '3', name: 'Scanned Pizza Slice', calories: 285, protein: 12, carbs: 36, fats: 10, time: '7:00 PM', imageUrl: 'https://placekitten.com/200/203' },
-      { id: '4', name: 'Oats with Berries', calories: 250, protein: 10, carbs: 45, fats: 5, time: '8:00 AM', imageUrl: 'https://placekitten.com/200/204' },
-    ],
-  },
-];
+import apiClient from '../../api/client';
 
 const DiaryScreen = () => {
+  const [diaryData, setDiaryData] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const data = await apiClient('diary');
+        if (data) {
+          setDiaryData(data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch diary data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color="#4CAF50" />
+      </View>
+    );
+  }
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>My Diary</Text>
       </View>
@@ -36,6 +52,7 @@ const DiaryScreen = () => {
           <Text style={styles.sectionHeader}>{title}</Text>
         )}
         contentContainerStyle={styles.list}
+        ListEmptyComponent={<Text style={styles.emptyText}>No entries yet. Start scanning!</Text>}
       />
     </SafeAreaView>
   );
@@ -59,6 +76,7 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingHorizontal: 20,
+    paddingBottom: 20,
   },
   sectionHeader: {
     fontSize: 18,
@@ -66,6 +84,13 @@ const styles = StyleSheet.create({
     color: '#333',
     marginTop: 20,
     marginBottom: 10,
+    backgroundColor: '#f5f5f5',
+  },
+  emptyText: {
+    textAlign: 'center',
+    marginTop: 50,
+    fontSize: 16,
+    color: 'gray',
   },
 });
 

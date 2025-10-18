@@ -1,55 +1,64 @@
-// FILE: app/screens/ProfileScreen.js
-
-import React from 'react';
-import { useNavigation } from '@react-navigation/native'; // Import this hook
-
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   Image,
   TouchableOpacity,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import InfoRow from '../components/InfoRow';
 import TagList from '../components/TagList';
+import apiClient from '../../api/client';
 
-// Mock data - this will eventually come from your database
-const user = {
-  name: 'Varsha John',
-  email: 'varsha@example.com',
-  age: 21,
-  height: '165 cm',
-  weight: '58 kg',
-  goal: 'Maintain Weight',
-  allergies: ['Peanuts', 'Shellfish', 'Gluten'],
-  conditions: ['Lactose Intolerance', 'Diabetes Type 2'],
-  avatar: 'https://placekitten.com/200/200', // A placeholder image
-};
+const ProfileScreen = ({ onLogout }) => {
+  const navigation = useNavigation();
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-const ProfileScreen = ({ onLogout }) => { // Remove { navigation } from props
-  const navigation = useNavigation(); // Use the hook to get navigation object
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const data = await apiClient('user');
+        if (data) {
+          setUser(data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch user profile:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
 
   const handleEditProfile = () => {
-    console.log('Edit Profile Pressed');
-    navigation.navigate('EditProfile'); // Navigate to the EditProfile screen
-  };
-  const handleLogoutPress = () => {
-    Alert.alert(
-      "Logout",
-      "Are you sure you want to log out?",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "OK", onPress: onLogout } // Call the onLogout function
-      ]
-    );
+    navigation.navigate('EditProfile');
   };
 
+  const handleLogoutPress = () => {
+    Alert.alert('Logout', 'Are you sure you want to log out?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'OK', onPress: onLogout },
+    ]);
+  };
+
+  if (loading || !user) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color="#4CAF50" />
+      </View>
+    );
+  }
+
   return (
-     <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={styles.profileHeader}>
           <Image source={{ uri: user.avatar }} style={styles.avatar} />
@@ -72,7 +81,8 @@ const ProfileScreen = ({ onLogout }) => { // Remove { navigation } from props
           <TagList title="Allergies" data={user.allergies} />
           <TagList title="Health Conditions" data={user.conditions} />
         </View>
-      <View style={styles.logoutContainer}>
+
+        <View style={styles.logoutContainer}>
           <TouchableOpacity style={styles.logoutButton} onPress={handleLogoutPress}>
             <MaterialCommunityIcons name="logout" size={22} color="#d32f2f" />
             <Text style={styles.logoutButtonText}>Logout</Text>
@@ -143,23 +153,23 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 5,
   },
-logoutContainer: {
+  logoutContainer: {
     paddingHorizontal: 20,
     marginTop: 30,
-    marginBottom: 50, // Add space at the bottom
+    marginBottom: 50,
   },
   logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ffebee', // Light red background
+    backgroundColor: '#ffebee',
     paddingVertical: 15,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#ffcdd2', // Lighter red border
+    borderColor: '#ffcdd2',
   },
   logoutButtonText: {
-    color: '#d32f2f', // Dark red text
+    color: '#d32f2f',
     fontSize: 16,
     fontWeight: 'bold',
     marginLeft: 10,

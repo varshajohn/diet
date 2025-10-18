@@ -1,38 +1,69 @@
-// FILE: app/screens/HomeScreen.js
-
-import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+
 import NutritionSummaryCard from '../components/NutritionSummaryCard';
-import { useNavigation } from '@react-navigation/native'; // Import useNavigation
+import apiClient from '../../api/client';
 
 const HomeScreen = () => {
-  const navigation = useNavigation(); // Get the navigation object
+  const navigation = useNavigation();
+  const [user, setUser] = useState(null);
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const handleCameraScan = () => {
-    console.log('Camera Scan Pressed');
-    navigation.navigate('Camera'); // Navigate to the Camera screen
-  };
+  // Fetch user and summary data when the screen loads
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const userData = await apiClient('user');
+        const summaryData = await apiClient('todaySummary');
+        setUser(userData);
+        setSummary(summaryData);
+      } catch (error) {
+        console.error("Failed to fetch home screen data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
 
+    fetchData();
+  }, []);
 
-  const handleBarcodeScan = () => {
-    console.log('Barcode Scan Pressed');
-    // Navigate to the barcode scanner screen
-  };
+  const handleCameraScan = () => navigation.navigate('Camera');
+  const handleBarcodeScan = () => console.log('Barcode Scan Pressed');
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color="#4CAF50" />
+      </View>
+    );
+  }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>NutriSnap</Text>
-        <Text style={styles.welcomeText}>Welcome, Varsha!</Text>
+        {user && <Text style={styles.welcomeText}>Welcome, {user.name.split(' ')[0]}!</Text>}
       </View>
 
-      <NutritionSummaryCard
-        calories={850}
-        protein={45}
-        carbs={120}
-        fats={30}
-      />
+      {summary && (
+        <NutritionSummaryCard
+          calories={summary.calories}
+          protein={summary.protein}
+          carbs={summary.carbs}
+          fats={summary.fats}
+        />
+      )}
 
       <View style={styles.actionContainer}>
         <Text style={styles.actionTitle}>Start Tracking Your Meal</Text>
@@ -92,8 +123,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 20,
     width: '80%',
-    elevation: 3, // Shadow for Android
-    shadowColor: '#000', // Shadow for iOS
+    elevation: 3,
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 2,
